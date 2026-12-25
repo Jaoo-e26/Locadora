@@ -1,100 +1,137 @@
-# Sistema de Locação de Veículos
+# Vehicle Rental Management System
 
-Projeto da disciplina Programação com Frameworks Web.
+A full-stack vehicle rental application developed as an academic project for the Web Frameworks course. It provides user authentication, vehicle management, and rental/return workflows through a React frontend and a REST API.
 
-## Integrantes
+## Features
 
-- João Emanuel C O do Nascimento
+- User registration and login with JWT authentication.
+- Vehicle registration and lookup.
+- Vehicle listing with availability filters.
+- Rental creation and vehicle return.
+- Automatic rental cost calculation based on the number of rental days.
+- Authenticated API endpoints and user-specific rental listing.
 
-## Tecnologias
+## Tech Stack
 
-- Backend: Node.js, Express, TypeScript, Prisma, MySQL, JWT (jsonwebtoken) e bcryptjs
-- Frontend: React, TypeScript, Vite, React Router e Axios
+| Area | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite, React Router, Axios |
+| Backend | Node.js, Express, TypeScript |
+| Database | MySQL |
+| ORM | Prisma |
+| Authentication | JSON Web Tokens (JWT), bcryptjs |
 
-## Funcionalidades
+## Prerequisites
 
-- Cadastro e login de usuários com autenticação JWT
-- Cadastro e consulta de veículos
-- Registro de locações e devoluções, com cálculo do valor total
+- Node.js 20.19 or later.
+- MySQL 8 running locally or on an accessible server.
+- npm.
 
-## Pré-requisitos
+## Getting Started
 
-- Node.js 20.19 ou superior
-- MySQL 8 em execução
+### 1. Clone the repository
 
-## Como executar
+```bash
+git clone https://github.com/Jaoo-e26/Locadora.git
+cd Locadora
+```
 
-### 1. Banco de dados
+### 2. Set up the database
 
-Crie um banco chamado locadora no MySQL:
+Create the database in MySQL:
 
-    CREATE DATABASE locadora;
+```sql
+CREATE DATABASE locadora;
+```
 
-### 2. Backend
+### 3. Configure and run the backend
 
-    cd backend
-    npm install
-    cp .env.example .env
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
 
-Edite o arquivo `.env` com os dados do seu MySQL e uma chave para o JWT:
+Update the `.env` file with your local database credentials and a JWT secret:
 
-    PORT=3333
-    JWT_SECRET="defina-uma-chave"
-    DATABASE_URL="mysql://usuario:senha@localhost:3306/locadora"
+```env
+PORT=3333
+JWT_SECRET="your-secret-key"
+DATABASE_URL="mysql://username:password@localhost:3306/locadora"
+```
 
-Em seguida, gere o client do Prisma, aplique as migrações e inicie o servidor:
+Generate the Prisma client, apply the migrations, and start the API:
 
-    npx prisma generate
-    npx prisma migrate deploy
-    npm run dev
+```bash
+npx prisma generate
+npx prisma migrate deploy
+npm run dev
+```
 
-A API fica disponível em http://localhost:3333.
+The API will be available at `http://localhost:3333`.
 
-### 3. Frontend
+### 4. Configure and run the frontend
 
-Em outro terminal:
+Open a second terminal from the project root:
 
-    cd frontend
-    npm install
-    npm run dev
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-A aplicação fica disponível em http://localhost:5173. O frontend espera a API em http://localhost:3333, endereço definido em `frontend/src/services/api.ts`.
+The frontend will be available at `http://localhost:5173` and is configured to communicate with the API at `http://localhost:3333` (see `frontend/src/services/api.ts`).
 
-## Rotas da API
+## API Reference
 
-As rotas marcadas como autenticadas exigem o cabeçalho `Authorization: Bearer <token>`, com o token devolvido no login.
+Protected endpoints require an `Authorization: Bearer <token>` header. The token is returned after a successful login.
 
-| Método | Rota | Descrição | Autenticada |
+| Method | Endpoint | Description | Authentication |
 |---|---|---|---|
-| GET | /saude | Verifica se a API está no ar | Não |
-| POST | /auth/registro | Cadastra um usuário | Não |
-| POST | /auth/login | Autentica e devolve o token JWT | Não |
-| POST | /veiculos | Cadastra um veículo | Sim |
-| GET | /veiculos | Lista os veículos, com filtro opcional ?status=DISPONIVEL ou ?status=ALUGADO | Sim |
-| GET | /veiculos/:id | Consulta um veículo | Sim |
-| POST | /locacoes | Registra uma locação | Sim |
-| GET | /locacoes | Lista as locações do usuário logado | Sim |
-| PATCH | /locacoes/:id/devolucao | Registra a devolução e calcula o total | Sim |
+| GET | `/saude` | API health check | No |
+| POST | `/auth/registro` | Register a user | No |
+| POST | `/auth/login` | Authenticate and return a JWT | No |
+| POST | `/veiculos` | Create a vehicle | Yes |
+| GET | `/veiculos` | List vehicles; optionally filter with `?status=DISPONIVEL` or `?status=ALUGADO` | Yes |
+| GET | `/veiculos/:id` | Get a vehicle by ID | Yes |
+| POST | `/locacoes` | Create a rental | Yes |
+| GET | `/locacoes` | List rentals for the authenticated user | Yes |
+| PATCH | `/locacoes/:id/devolucao` | Return a vehicle and calculate the total | Yes |
 
-## Regras de negócio
+> **Note:** The endpoint paths and status values are kept as implemented in the API.
 
-- Só é possível alugar um veículo com status DISPONIVEL. Ao alugar, ele passa para ALUGADO, e a devolução o libera novamente.
-- A data prevista de devolução deve ser futura.
-- O valor total é o número de diárias, arredondado para cima e com mínimo de 1, multiplicado pelo valor da diária.
-- Apenas o usuário que alugou o veículo pode registrar a devolução, e uma locação não pode ser devolvida duas vezes.
+## Business Rules
 
-## Estrutura do projeto
+- Only vehicles with the `DISPONIVEL` status can be rented.
+- Creating a rental changes the vehicle status to `ALUGADO`; returning it makes it available again.
+- The expected return date must be in the future.
+- Rental cost is calculated using the number of rental days, rounded up with a minimum of one day, multiplied by the daily rate.
+- Only the user who created a rental can return that vehicle.
+- A rental cannot be returned more than once.
 
-    locadora/
-      backend/
-        prisma/
-        src/
-          controllers/
-          lib/
-          middlewares/
-          routes/
-      frontend/
-        src/
-          components/
-          pages/
-          services/
+## Project Structure
+
+```text
+Locadora/
+├── backend/
+│   ├── prisma/
+│   └── src/
+│       ├── controllers/
+│       ├── lib/
+│       ├── middlewares/
+│       └── routes/
+└── frontend/
+    └── src/
+        ├── components/
+        ├── pages/
+        └── services/
+```
+
+## Project Context
+
+This application was built as an academic project to practice full-stack web development, REST API design, authentication, database modeling, and frontend/backend integration.
+
+## Author
+
+**João Emanuel**  
+[GitHub](https://github.com/Jaoo-e26)
