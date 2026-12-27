@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import api from '../services/api'
 import { mensagemDeErro } from '../services/erros'
 import type { Veiculo } from '../services/tipos'
@@ -28,9 +28,11 @@ function Veiculos() {
   const [ano, setAno] = useState('')
   const [valorDiaria, setValorDiaria] = useState('')
   const [erro, setErro] = useState('')
+  const [erroCarga, setErroCarga] = useState('')
   const [sucesso, setSucesso] = useState('')
   const [erroForm, setErroForm] = useState('')
-  const [carregando, setCarregando] = useState(false)
+  const [carregando, setCarregando] = useState(true)
+  const [salvando, setSalvando] = useState(false)
   const [mostrarForm, setMostrarForm] = useState(false)
   const [editandoId, setEditandoId] = useState<number | null>(null)
   const [busca, setBusca] = useState('')
@@ -38,30 +40,33 @@ function Veiculos() {
   const [confirmarExclusao, setConfirmarExclusao] = useState<Veiculo | null>(null)
   const [excluindo, setExcluindo] = useState(false)
 
-  async function carregar() {
+  const carregar = useCallback(async (mostrarSpinner = false) => {
+    if (mostrarSpinner) setCarregando(true)
+    setErroCarga('')
     try {
       const resposta = await api.get<Veiculo[]>('/veiculos')
       setVeiculos(resposta.data)
+      return true
     } catch (e) {
-      setErro(mensagemDeErro(e))
+      setErroCarga(mensagemDeErro(e))
+      return false
+    } finally {
+      setCarregando(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    carregar()
-  }, [])
+    void carregar(true)
+  }, [carregar])
 
   const veiculosFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase()
-
     return veiculos.filter((veiculo) => {
       const correspondeStatus = filtroStatus === 'TODOS' || veiculo.status === filtroStatus
-      const correspondeBusca =
-        !termo ||
+      const correspondeBusca = !termo ||
         veiculo.placa.toLowerCase().includes(termo) ||
         veiculo.marca.toLowerCase().includes(termo) ||
         veiculo.modelo.toLowerCase().includes(termo)
-
       return correspondeStatus && correspondeBusca
     })
   }, [veiculos, busca, filtroStatus])
@@ -103,32 +108,20 @@ function Veiculos() {
 
   function validarFormulario(): string | null {
     const placaNormalizada = placa.trim().toUpperCase()
-
     if (!placaNormalizada) return 'Informe a placa do veículo'
-    if (!PLACA_REGEX.test(placaNormalizada)) {
-      return 'Placa inválida. Use o formato ABC-1234 ou ABC1D23'
-    }
-
-    const marcaNormalizada = marca.trim()
-    if (!marcaNormalizada) return 'Informe a marca do veículo'
-    if (marcaNormalizada.length < 2) return 'A marca deve ter pelo menos 2 caracteres'
-
-    const modeloNormalizado = modelo.trim()
-    if (!modeloNormalizado) return 'Informe o modelo do veículo'
-    if (modeloNormalizado.length < 2) return 'O modelo deve ter pelo menos 2 caracteres'
-
+    if (!PLACA_REGEX.test(placaNormalizada)) return 'Placa inválida. Use ABC-1234 ou ABC1D23'
+    if (!marca.trim()) return 'Informe a marca do veículo'
+    if (marca.trim().length < 2) return 'A marca deve ter pelo menos 2 caracteres'
+    if (!modelo.trim()) return 'Informe o modelo do veículo'
+    if (modelo.trim().length < 2) return 'O modelo deve ter pelo menos 2 caracteres'
     if (!ano) return 'Informe o ano do veículo'
     const anoNumero = Number(ano)
     if (!Number.isInteger(anoNumero) || anoNumero < ANO_MINIMO || anoNumero > ANO_MAXIMO) {
       return `Ano inválido. Informe um ano entre ${ANO_MINIMO} e ${ANO_MAXIMO}`
     }
-
     if (!valorDiaria) return 'Informe o valor da diária'
     const valorNumero = Number(valorDiaria)
-    if (!Number.isFinite(valorNumero) || valorNumero <= 0) {
-      return 'O valor da diária deve ser maior que zero'
-    }
-
+    if (!Number.isFinite(valorNumero) || valorNumero <= 0) return 'O valor da diária deve ser maior que zero'
     return null
   }
 
@@ -136,7 +129,6 @@ function Veiculos() {
     evento.preventDefault()
     setErro('')
     setSucesso('')
-
     const erroValidacao = validarFormulario()
     if (erroValidacao) {
       setErroForm(erroValidacao)
@@ -144,8 +136,7 @@ function Veiculos() {
     }
 
     setErroForm('')
-    setCarregando(true)
-
+    setSalvando(true)
     const dados = {
       placa: placa.trim().toUpperCase(),
       marca: marca.trim(),
@@ -167,22 +158,18 @@ function Veiculos() {
     } catch (e) {
       setErroForm(mensagemDeErro(e))
     } finally {
-      setCarregando(false)
+      setSalvando(false)
     }
   }
 
   async function excluir() {
     if (!confirmarExclusao) return
-
     setErro('')
     setSucesso('')
     setExcluindo(true)
-
     try {
       await api.delete(`/veiculos/${confirmarExclusao.id}`)
-      setSucesso(
-        `Veículo ${confirmarExclusao.marca} ${confirmarExclusao.modelo} (${confirmarExclusao.placa}) excluído com sucesso!`
-      )
+      setSucesso(`Veículo ${confirmarExclusao.marca} ${confirmarExclusao.modelo} (${confirmarExclusao.placa}) excluído com sucesso!`)
       setConfirmarExclusao(null)
       await carregar()
     } catch (e) {
@@ -200,249 +187,97 @@ function Veiculos() {
           <h1 className="page-title">Veículos</h1>
           <p className="page-subtitle">Gerencie a frota de veículos da locadora</p>
         </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => (mostrarForm ? fecharFormulario() : abrirNovo())}
-        >
+        <button className="btn btn-primary" type="button" onClick={() => (mostrarForm ? fecharFormulario() : abrirNovo())} disabled={carregando && veiculos.length === 0}>
           {mostrarForm ? 'Cancelar' : '+ Novo veículo'}
         </button>
       </div>
 
-      {sucesso && (
-        <div className="alert alert-success">
-          <span>{sucesso}</span>
-          <button className="alert-close" onClick={() => setSucesso('')} aria-label="Fechar mensagem">
-            &times;
-          </button>
-        </div>
-      )}
-
-      {erro && (
-        <div className="alert alert-error">
-          <span>{erro}</span>
-          <button className="alert-close" onClick={() => setErro('')} aria-label="Fechar mensagem">
-            &times;
-          </button>
-        </div>
-      )}
+      {sucesso && <div className="alert alert-success" role="status"><span>{sucesso}</span><button className="alert-close" type="button" onClick={() => setSucesso('')} aria-label="Fechar mensagem">&times;</button></div>}
+      {erro && <div className="alert alert-error" role="alert"><span>{erro}</span><button className="alert-close" type="button" onClick={() => setErro('')} aria-label="Fechar mensagem">&times;</button></div>}
 
       {mostrarForm && (
-        <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
-          <div className="card-header">
-            <h2 className="card-title">{editandoId !== null ? 'Editar veículo' : 'Cadastrar veículo'}</h2>
-          </div>
-
-          {erroForm && <div className="alert alert-error">{erroForm}</div>}
-
+        <section className="card" style={{ marginBottom: 'var(--space-6)' }} aria-labelledby="form-veiculo-titulo">
+          <div className="card-header"><h2 id="form-veiculo-titulo" className="card-title">{editandoId !== null ? 'Editar veículo' : 'Cadastrar veículo'}</h2></div>
+          {erroForm && <div className="alert alert-error" role="alert">{erroForm}</div>}
           <form onSubmit={salvar} noValidate>
             <div className="form-row">
-              <div className="form-group">
-                <label className="form-label" htmlFor="placa">Placa</label>
-                <input
-                  id="placa"
-                  className="form-input"
-                  placeholder="ABC-1234"
-                  value={placa}
-                  onChange={(e) => setPlaca(e.target.value.toUpperCase())}
-                  maxLength={8}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="marca">Marca</label>
-                <input
-                  id="marca"
-                  className="form-input"
-                  placeholder="Ex: Toyota"
-                  value={marca}
-                  onChange={(e) => setMarca(e.target.value)}
-                  required
-                />
-              </div>
+              <div className="form-group"><label className="form-label" htmlFor="placa">Placa</label><input id="placa" className="form-input" placeholder="ABC-1234" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} maxLength={8} required disabled={salvando} /></div>
+              <div className="form-group"><label className="form-label" htmlFor="marca">Marca</label><input id="marca" className="form-input" placeholder="Ex: Toyota" value={marca} onChange={(e) => setMarca(e.target.value)} required disabled={salvando} /></div>
             </div>
             <div className="form-row">
-              <div className="form-group">
-                <label className="form-label" htmlFor="modelo">Modelo</label>
-                <input
-                  id="modelo"
-                  className="form-input"
-                  placeholder="Ex: Corolla"
-                  value={modelo}
-                  onChange={(e) => setModelo(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ano">Ano</label>
-                <input
-                  id="ano"
-                  className="form-input"
-                  type="number"
-                  min={ANO_MINIMO}
-                  max={ANO_MAXIMO}
-                  step="1"
-                  placeholder="2024"
-                  value={ano}
-                  onChange={(e) => setAno(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="valorDiaria">Valor da diária (R$)</label>
-                <input
-                  id="valorDiaria"
-                  className="form-input"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="150.00"
-                  value={valorDiaria}
-                  onChange={(e) => setValorDiaria(e.target.value)}
-                  required
-                />
-              </div>
+              <div className="form-group"><label className="form-label" htmlFor="modelo">Modelo</label><input id="modelo" className="form-input" placeholder="Ex: Corolla" value={modelo} onChange={(e) => setModelo(e.target.value)} required disabled={salvando} /></div>
+              <div className="form-group"><label className="form-label" htmlFor="ano">Ano</label><input id="ano" className="form-input" type="number" min={ANO_MINIMO} max={ANO_MAXIMO} step="1" placeholder="2024" value={ano} onChange={(e) => setAno(e.target.value)} required disabled={salvando} /></div>
+              <div className="form-group"><label className="form-label" htmlFor="valorDiaria">Valor da diária (R$)</label><input id="valorDiaria" className="form-input" type="number" step="0.01" min="0" placeholder="150.00" value={valorDiaria} onChange={(e) => setValorDiaria(e.target.value)} required disabled={salvando} /></div>
             </div>
-            <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-secondary" onClick={fecharFormulario}>
-                Cancelar
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={carregando}>
-                {carregando ? 'Salvando...' : editandoId !== null ? 'Salvar alterações' : 'Cadastrar veículo'}
+            <div className="form-actions">
+              <button type="button" className="btn btn-secondary" onClick={fecharFormulario} disabled={salvando}>Cancelar</button>
+              <button type="submit" className="btn btn-primary" disabled={salvando} aria-busy={salvando}>
+                {salvando && <span className="button-spinner" aria-hidden="true" />}
+                {salvando ? 'Salvando...' : editandoId !== null ? 'Salvar alterações' : 'Cadastrar veículo'}
               </button>
             </div>
           </form>
-        </div>
+        </section>
       )}
 
       <div className="toolbar">
         <div className="search-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            className="form-input search-input"
-            type="search"
-            placeholder="Buscar por placa, marca ou modelo..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            aria-label="Buscar veículos"
-          />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+          <input className="form-input search-input" type="search" placeholder="Buscar por placa, marca ou modelo..." value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar veículos" disabled={carregando || Boolean(erroCarga)} />
         </div>
-        <div className="filter-group">
-          {FILTROS.map((filtro) => (
-            <button
-              key={filtro.valor}
-              type="button"
-              className={`filter-btn ${filtroStatus === filtro.valor ? 'active' : ''}`}
-              onClick={() => setFiltroStatus(filtro.valor)}
-            >
-              {filtro.rotulo}
-            </button>
-          ))}
+        <div className="filter-group" role="group" aria-label="Filtrar veículos por status">
+          {FILTROS.map((filtro) => <button key={filtro.valor} type="button" className={`filter-btn ${filtroStatus === filtro.valor ? 'active' : ''}`} aria-pressed={filtroStatus === filtro.valor} onClick={() => setFiltroStatus(filtro.valor)} disabled={carregando || Boolean(erroCarga)}>{filtro.rotulo}</button>)}
         </div>
       </div>
 
-      {veiculos.length > 0 && (
-        <p className="results-count">
-          Mostrando {veiculosFiltrados.length} de {veiculos.length} veículo{veiculos.length === 1 ? '' : 's'}
-        </p>
-      )}
-
-      {veiculos.length === 0 ? (
-        <div className="empty-state">
-          <svg className="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M8 17h.01M16 17h.01M3 11l1.5-6h15L21 11M3 11v6a1 1 0 001 1h1a1 1 0 001-1v-1h12v1a1 1 0 001 1h1a1 1 0 001-1v-6M3 11h18" />
-          </svg>
-          <h3 className="empty-state-title">Nenhum veículo cadastrado</h3>
-          <p className="empty-state-text">Clique em "Novo veículo" para adicionar o primeiro.</p>
-        </div>
+      {carregando ? (
+        <div className="loading-state" role="status" aria-live="polite"><span className="spinner" aria-hidden="true" /><span>Carregando veículos...</span></div>
+      ) : erroCarga ? (
+        <section className="empty-state" aria-labelledby="falha-veiculos-titulo">
+          <div className="empty-state-symbol empty-state-symbol-error" aria-hidden="true">!</div>
+          <h2 id="falha-veiculos-titulo" className="empty-state-title">Não foi possível carregar os veículos</h2>
+          <p className="empty-state-text">{erroCarga}</p>
+          <button className="btn btn-secondary" type="button" onClick={() => void carregar(true)}>Tentar novamente</button>
+        </section>
+      ) : veiculos.length === 0 ? (
+        <section className="empty-state" aria-labelledby="sem-veiculos-titulo">
+          <svg className="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M8 17h.01M16 17h.01M3 11l1.5-6h15L21 11M3 11v6a1 1 0 001 1h1a1 1 0 001-1v-1h12v1a1 1 0 001 1h1a1 1 0 001-1v-6M3 11h18" /></svg>
+          <h2 id="sem-veiculos-titulo" className="empty-state-title">Sua frota ainda está vazia</h2>
+          <p className="empty-state-text">Cadastre o primeiro veículo para começar a organizar sua locadora.</p>
+          <button className="btn btn-primary" type="button" onClick={abrirNovo}>Cadastrar primeiro veículo</button>
+        </section>
       ) : veiculosFiltrados.length === 0 ? (
-        <div className="empty-state">
-          <h3 className="empty-state-title">Nenhum veículo encontrado</h3>
-          <p className="empty-state-text">Tente ajustar a busca ou o filtro selecionado.</p>
-        </div>
+        <section className="empty-state" aria-live="polite"><h2 className="empty-state-title">Nenhum veículo encontrado</h2><p className="empty-state-text">Tente mudar a busca ou selecionar outro filtro.</p><button className="btn btn-secondary" type="button" onClick={() => { setBusca(''); setFiltroStatus('TODOS') }}>Limpar busca e filtros</button></section>
       ) : (
-        <div className="veiculos-grid">
-          {veiculosFiltrados.map((veiculo) => (
-            <div className="veiculo-card" key={veiculo.id}>
-              <div className="veiculo-card-header">
-                <span className="veiculo-card-title">
-                  {veiculo.marca} {veiculo.modelo}
-                </span>
-                <span className={`badge badge-${veiculo.status.toLowerCase()}`}>
-                  {STATUS_LABEL[veiculo.status] || veiculo.status}
-                </span>
-              </div>
+        <>
+          <p className="results-count" aria-live="polite">Mostrando {veiculosFiltrados.length} de {veiculos.length} veículo{veiculos.length === 1 ? '' : 's'}</p>
+          <div className="veiculos-grid">
+            {veiculosFiltrados.map((veiculo) => <article className="veiculo-card" key={veiculo.id}>
+              <div className="veiculo-card-header"><h2 className="veiculo-card-title">{veiculo.marca} {veiculo.modelo}</h2><span className={`badge badge-${veiculo.status.toLowerCase()}`}>{STATUS_LABEL[veiculo.status] || veiculo.status}</span></div>
               <div className="veiculo-card-body">
-                <div className="veiculo-info-row">
-                  <span className="veiculo-info-label">Placa</span>
-                  <span className="veiculo-info-value">{veiculo.placa}</span>
-                </div>
-                <div className="veiculo-info-row">
-                  <span className="veiculo-info-label">Ano</span>
-                  <span className="veiculo-info-value">{veiculo.ano}</span>
-                </div>
-                <div className="veiculo-info-row">
-                  <span className="veiculo-info-label">Diária</span>
-                  <span className="veiculo-info-value">R$ {Number(veiculo.valorDiaria).toFixed(2)}</span>
-                </div>
+                <div className="veiculo-info-row"><span className="veiculo-info-label">Placa</span><span className="veiculo-info-value">{veiculo.placa}</span></div>
+                <div className="veiculo-info-row"><span className="veiculo-info-label">Ano</span><span className="veiculo-info-value">{veiculo.ano}</span></div>
+                <div className="veiculo-info-row"><span className="veiculo-info-label">Diária</span><span className="veiculo-info-value">R$ {Number(veiculo.valorDiaria).toFixed(2)}</span></div>
               </div>
               <div className="veiculo-card-footer">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => abrirEdicao(veiculo)}
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  onClick={() => setConfirmarExclusao(veiculo)}
-                  disabled={veiculo.status === 'ALUGADO'}
-                  title={veiculo.status === 'ALUGADO' ? 'Não é possível excluir um veículo alugado' : undefined}
-                >
-                  Excluir
-                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => abrirEdicao(veiculo)}>Editar</button>
+                <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmarExclusao(veiculo)} disabled={veiculo.status === 'ALUGADO'} title={veiculo.status === 'ALUGADO' ? 'Não é possível excluir um veículo alugado' : undefined}>Excluir</button>
               </div>
-            </div>
-          ))}
-        </div>
+            </article>)}
+          </div>
+        </>
       )}
 
-      {confirmarExclusao && (
-        <div className="modal-overlay" role="dialog" aria-modal="true" onClick={() => setConfirmarExclusao(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="modal-title">Excluir veículo</h2>
-            <p className="modal-text">
-              Tem certeza que deseja excluir o veículo{' '}
-              <strong>
-                {confirmarExclusao.marca} {confirmarExclusao.modelo}
-              </strong>{' '}
-              ({confirmarExclusao.placa})? Esta ação não pode ser desfeita.
-            </p>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setConfirmarExclusao(null)}
-                disabled={excluindo}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={excluir}
-                disabled={excluindo}
-              >
-                {excluindo ? 'Excluindo...' : 'Excluir'}
-              </button>
-            </div>
+      {confirmarExclusao && <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-excluir-titulo" aria-describedby="modal-excluir-texto" onClick={() => !excluindo && setConfirmarExclusao(null)}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <h2 id="modal-excluir-titulo" className="modal-title">Excluir veículo</h2>
+          <p id="modal-excluir-texto" className="modal-text">Tem certeza que deseja excluir <strong>{confirmarExclusao.marca} {confirmarExclusao.modelo}</strong> ({confirmarExclusao.placa})? Esta ação não pode ser desfeita.</p>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setConfirmarExclusao(null)} disabled={excluindo}>Cancelar</button>
+            <button type="button" className="btn btn-danger" onClick={() => void excluir()} disabled={excluindo} aria-busy={excluindo}>{excluindo && <span className="button-spinner" aria-hidden="true" />}{excluindo ? 'Excluindo...' : 'Excluir'}</button>
           </div>
         </div>
-      )}
+      </div>}
     </div>
   )
 }
