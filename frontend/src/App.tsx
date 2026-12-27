@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import Login from './pages/Login'
 import Cadastro from './pages/Cadastro'
 import Veiculos from './pages/Veiculos'
@@ -6,19 +7,36 @@ import Locacoes from './pages/Locacoes'
 import RotaPrivada from './components/RotaPrivada'
 import Menu from './components/Menu'
 
-function Layout({ children }: { children: React.ReactNode }) {
+function RolarAoTopo() {
+  const location = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [location.pathname])
+
+  return null
+}
+
+function Layout({ children }: { children: ReactNode }) {
+  const location = useLocation()
+  const titulo = location.pathname === '/locacoes' ? 'Locações' : 'Veículos'
+
   return (
     <div className="app-layout">
+      <a className="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
       <header className="app-header">
         <div className="app-header-inner">
-          <div className="nav-brand">
-            <img src="/logo.svg" alt="Locadora" width={36} height={36} />
+          <Link className="nav-brand" to="/veiculos" aria-label="Locadora — ir para veículos">
+            <img src="/logo.svg" alt="" width={36} height={36} />
             <span>Locadora</span>
-          </div>
+          </Link>
           <Menu />
         </div>
       </header>
-      <main className="app-main">{children}</main>
+      <main id="conteudo-principal" className="app-main" tabIndex={-1}>
+        <div className="sr-only" aria-live="polite" aria-atomic="true">Página {titulo}</div>
+        {children}
+      </main>
     </div>
   )
 }
@@ -26,6 +44,7 @@ function Layout({ children }: { children: React.ReactNode }) {
 function App() {
   return (
     <BrowserRouter>
+      <RolarAoTopo />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Cadastro />} />
