@@ -9,10 +9,6 @@ function Menu() {
   const usuario = obterUsuario()
 
   useEffect(() => {
-    setMenuAberto(false)
-  }, [location.pathname])
-
-  useEffect(() => {
     if (!menuAberto) return
 
     function fecharComEsc(evento: KeyboardEvent) {

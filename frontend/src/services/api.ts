@@ -1,11 +1,22 @@
 import axios from 'axios'
 import { limparSessao } from './sessao'
+import { CODIGO_API_NAO_CONFIGURADA } from './erros'
+
+const apiUrl = import.meta.env.VITE_API_URL
+
+export const apiConfigurada = Boolean(apiUrl) || import.meta.env.DEV
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3333'
+  baseURL: apiUrl || 'http://localhost:3333'
 })
 
 api.interceptors.request.use((config) => {
+  if (!apiConfigurada) {
+    return Promise.reject(
+      new axios.AxiosError('A API não está configurada neste ambiente', CODIGO_API_NAO_CONFIGURADA, config)
+    )
+  }
+
   const token = localStorage.getItem('token')
 
   if (token) {
