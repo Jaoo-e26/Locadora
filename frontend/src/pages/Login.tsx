@@ -8,11 +8,13 @@ function Login() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
+  const [carregando, setCarregando] = useState(false)
   const navigate = useNavigate()
 
   async function entrar(evento: FormEvent) {
     evento.preventDefault()
     setErro('')
+    setCarregando(true)
 
     try {
       const resposta = await api.post('/auth/login', { email, senha })
@@ -20,33 +22,58 @@ function Login() {
       navigate('/veiculos')
     } catch (e) {
       setErro(mensagemDeErro(e))
+    } finally {
+      setCarregando(false)
     }
   }
 
   return (
-    <div>
-      <h1>Entrar</h1>
-      <form onSubmit={entrar}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Senha"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          required
-        />
-        <button type="submit">Entrar</button>
-      </form>
-      {erro && <p>{erro}</p>}
-      <p>
-        Não tem conta? <Link to="/cadastro">Cadastre-se</Link>
-      </p>
+    <div className="auth-container">
+      <div className="auth-card">
+        <div className="auth-logo">
+          <img src="/logo.svg" alt="Locadora" width={64} height={64} />
+          <h1 className="auth-title">Bem-vindo de volta</h1>
+          <p className="auth-subtitle">Entre na sua conta para continuar</p>
+        </div>
+
+        {erro && <div className="alert alert-error">{erro}</div>}
+
+        <form onSubmit={entrar}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="email">Email</label>
+            <input
+              id="email"
+              className="form-input"
+              type="email"
+              placeholder="seu@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="senha">Senha</label>
+            <input
+              id="senha"
+              className="form-input"
+              type="password"
+              placeholder="••••••••"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              required
+            />
+          </div>
+
+          <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={carregando}>
+            {carregando ? 'Entrando...' : 'Entrar'}
+          </button>
+        </form>
+
+        <div className="auth-footer">
+          Não tem conta? <Link to="/cadastro">Cadastre-se</Link>
+        </div>
+      </div>
     </div>
   )
 }
