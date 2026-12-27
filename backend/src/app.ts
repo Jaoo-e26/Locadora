@@ -1,4 +1,4 @@
-import express from 'express'
+import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
 import authRoutes from './routes/authRoutes.js'
 import veiculoRoutes from './routes/veiculoRoutes.js'
@@ -16,5 +16,10 @@ app.get('/saude', (req, res) => {
 app.use('/auth', authRoutes)
 app.use('/veiculos', veiculoRoutes)
 app.use('/locacoes', locacaoRoutes)
+
+app.use((erro: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(erro)
+  res.status(500).json({ erro: 'Erro interno do servidor' })
+})
 
 export default app
