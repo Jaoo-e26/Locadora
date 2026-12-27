@@ -1,50 +1,54 @@
-# Vehicle Rental Management System
+# Locadora — Sistema de locação de veículos
 
-A full-stack vehicle rental application developed as an academic project for the Web Frameworks course. It provides user authentication, vehicle management, and rental/return workflows through a React frontend and a REST API.
+Aplicação full-stack para autenticação de usuários, gestão de veículos e registro de locações e devoluções. Projeto acadêmico desenvolvido para praticar frameworks web, APIs REST e integração entre frontend, backend e banco de dados.
 
-## Features
+> **Status do deploy:** o frontend está publicado no Vercel em [locadora-gamma-one.vercel.app](https://locadora-gamma-one.vercel.app). O backend requer uma instância MySQL externa e as variáveis `DATABASE_URL` e `JWT_SECRET`; sem essa configuração, as operações que consultam ou alteram dados não funcionam no site publicado.
 
-- User registration and login with JWT authentication.
-- Vehicle registration and lookup.
-- Vehicle listing with availability filters.
-- Rental creation and vehicle return.
-- Automatic rental cost calculation based on the number of rental days.
-- Authenticated API endpoints and user-specific rental listing.
+## Funcionalidades
 
-## Tech Stack
+- Cadastro e login com autenticação JWT.
+- Cadastro, consulta, edição e exclusão de veículos.
+- Validação de placa, marca, modelo, ano e valor da diária.
+- Busca de veículos por placa, marca e modelo; filtros por disponibilidade.
+- Registro de locações e devoluções, com cálculo do total.
+- Filtros de locação por abertas e devolvidas.
+- Confirmação antes de registrar uma devolução ou excluir um veículo.
+- Interface responsiva, navegação móvel, feedback de sucesso/erro, carregamento e telas vazias.
+- Rotas protegidas; o usuário só pode devolver as próprias locações.
 
-| Area | Technologies |
+## Tecnologias
+
+| Área | Tecnologias |
 |---|---|
 | Frontend | React, TypeScript, Vite, React Router, Axios |
 | Backend | Node.js, Express, TypeScript |
-| Database | MySQL |
+| Banco | MySQL |
 | ORM | Prisma |
-| Authentication | JSON Web Tokens (JWT), bcryptjs |
+| Autenticação | JWT e bcryptjs |
+| Testes | Vitest |
 
-## Prerequisites
+## Pré-requisitos
 
-- Node.js 20.19 or later.
-- MySQL 8 running locally or on an accessible server.
+- Node.js 22.12 ou superior (recomendado: 24 LTS).
 - npm.
+- MySQL 8 local ou acessível pela rede.
 
-## Getting Started
+## Executar localmente
 
-### 1. Clone the repository
+### 1. Clonar e criar o banco
 
 ```bash
 git clone https://github.com/Jaoo-e26/Locadora.git
 cd Locadora
 ```
 
-### 2. Set up the database
-
-Create the database in MySQL:
+No MySQL:
 
 ```sql
 CREATE DATABASE locadora;
 ```
 
-### 3. Configure and run the backend
+### 2. Configurar e iniciar o backend
 
 ```bash
 cd backend
@@ -52,15 +56,15 @@ npm install
 cp .env.example .env
 ```
 
-Update the `.env` file with your local database credentials and a JWT secret:
+Edite `backend/.env` com os valores do seu ambiente (não publique esse arquivo):
 
 ```env
 PORT=3333
-JWT_SECRET="your-secret-key"
-DATABASE_URL="mysql://username:password@localhost:3306/locadora"
+JWT_SECRET="troque-por-uma-chave-secreta"
+DATABASE_URL="mysql://usuario:senha@localhost:3306/locadora"
 ```
 
-Generate the Prisma client, apply the migrations, and start the API:
+Depois gere o Prisma Client, aplique as migrações e inicie a API:
 
 ```bash
 npx prisma generate
@@ -68,11 +72,11 @@ npx prisma migrate deploy
 npm run dev
 ```
 
-The API will be available at `http://localhost:3333`.
+A API local fica em `http://localhost:3333`.
 
-### 4. Configure and run the frontend
+### 3. Configurar e iniciar o frontend
 
-Open a second terminal from the project root:
+Em outro terminal, na raiz do repositório:
 
 ```bash
 cd frontend
@@ -80,36 +84,64 @@ npm install
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173` and is configured to communicate with the API at `http://localhost:3333` (see `frontend/src/services/api.ts`).
+O Vite abre em `http://localhost:5173`. Por padrão, o frontend chama a API em `http://localhost:3333`. Para usar outra URL, crie `frontend/.env`:
 
-## API Reference
+```env
+VITE_API_URL=http://localhost:3333
+```
 
-Protected endpoints require an `Authorization: Bearer <token>` header. The token is returned after a successful login.
+`VITE_API_URL` é pública no bundle do navegador; não coloque segredos nela.
 
-| Method | Endpoint | Description | Authentication |
+## Testes e verificações
+
+Frontend:
+
+```bash
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+Backend:
+
+```bash
+cd backend
+npm test
+npm run build
+```
+
+Os testes do backend cobrem validação/normalização dos dados de veículo e respostas básicas da API que não precisam do banco. Os testes que usam o banco exigem uma instância MySQL configurada.
+
+## API
+
+Exceto pelo health check e pelas rotas de autenticação, as rotas exigem `Authorization: Bearer <token>`. O login retorna o token.
+
+| Método | Endpoint | Descrição | Autenticação |
 |---|---|---|---|
-| GET | `/saude` | API health check | No |
-| POST | `/auth/registro` | Register a user | No |
-| POST | `/auth/login` | Authenticate and return a JWT | No |
-| POST | `/veiculos` | Create a vehicle | Yes |
-| GET | `/veiculos` | List vehicles; optionally filter with `?status=DISPONIVEL` or `?status=ALUGADO` | Yes |
-| GET | `/veiculos/:id` | Get a vehicle by ID | Yes |
-| POST | `/locacoes` | Create a rental | Yes |
-| GET | `/locacoes` | List rentals for the authenticated user | Yes |
-| PATCH | `/locacoes/:id/devolucao` | Return a vehicle and calculate the total | Yes |
+| GET | `/saude` | Verificação básica da API | Não |
+| POST | `/auth/registro` | Criar conta | Não |
+| POST | `/auth/login` | Entrar e receber JWT | Não |
+| POST | `/veiculos` | Cadastrar veículo | Sim |
+| GET | `/veiculos` | Listar veículos; filtro opcional `?status=DISPONIVEL` ou `?status=ALUGADO` | Sim |
+| GET | `/veiculos/:id` | Consultar veículo | Sim |
+| PUT | `/veiculos/:id` | Atualizar veículo | Sim |
+| DELETE | `/veiculos/:id` | Excluir veículo sem locações | Sim |
+| POST | `/locacoes` | Criar locação | Sim |
+| GET | `/locacoes` | Listar locações do usuário autenticado | Sim |
+| PATCH | `/locacoes/:id/devolucao` | Registrar devolução e calcular total | Sim |
 
-> **Note:** The endpoint paths and status values are kept as implemented in the API.
+### Regras principais
 
-## Business Rules
+- Apenas veículos `DISPONIVEL` podem ser alugados.
+- Uma locação muda o veículo para `ALUGADO`; a devolução o torna disponível novamente.
+- A data prevista de devolução deve ser futura.
+- O total usa dias arredondados para cima, com mínimo de uma diária, multiplicados pelo valor diário.
+- Só o usuário que criou a locação pode devolvê-la; uma locação não pode ser devolvida duas vezes.
+- Veículos alugados ou que tenham histórico de locação não podem ser excluídos.
+- A placa deve seguir o formato brasileiro antigo `ABC-1234` ou Mercosul `ABC1D23`.
 
-- Only vehicles with the `DISPONIVEL` status can be rented.
-- Creating a rental changes the vehicle status to `ALUGADO`; returning it makes it available again.
-- The expected return date must be in the future.
-- Rental cost is calculated using the number of rental days, rounded up with a minimum of one day, multiplied by the daily rate.
-- Only the user who created a rental can return that vehicle.
-- A rental cannot be returned more than once.
-
-## Project Structure
+## Estrutura
 
 ```text
 Locadora/
@@ -119,7 +151,8 @@ Locadora/
 │       ├── controllers/
 │       ├── lib/
 │       ├── middlewares/
-│       └── routes/
+│       ├── routes/
+│       └── *.test.ts
 └── frontend/
     └── src/
         ├── components/
@@ -127,11 +160,174 @@ Locadora/
         └── services/
 ```
 
-## Project Context
+## Autor
 
-This application was built as an academic project to practice full-stack web development, REST API design, authentication, database modeling, and frontend/backend integration.
+**João Emanuel** — [GitHub](https://github.com/Jaoo-e26)
+
+---
+
+# Locadora — Vehicle Rental Management System
+
+A full-stack application for user authentication, vehicle management, and rental/return workflows. This academic project was built to practice web frameworks, REST APIs, and frontend/backend/database integration.
+
+> **Deployment status:** the frontend is deployed on Vercel at [locadora-gamma-one.vercel.app](https://locadora-gamma-one.vercel.app). The backend requires an external MySQL instance and the `DATABASE_URL` and `JWT_SECRET` environment variables. Database-backed features will not work on the deployed site until those values are configured.
+
+## Features
+
+- User registration and login with JWT authentication.
+- Create, view, update, and delete vehicles.
+- Validation for license plate, make, model, year, and daily rate.
+- Search vehicles by plate, make, or model; filter by availability.
+- Create rentals and register returns, including total cost calculation.
+- Filter rentals by open and returned status.
+- Confirmation before registering a return or deleting a vehicle.
+- Responsive UI, mobile navigation, success/error feedback, loading states, and empty states.
+- Protected routes; users can only return their own rentals.
+
+## Tech stack
+
+| Area | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite, React Router, Axios |
+| Backend | Node.js, Express, TypeScript |
+| Database | MySQL |
+| ORM | Prisma |
+| Authentication | JWT and bcryptjs |
+| Tests | Vitest |
+
+## Requirements
+
+- Node.js 22.12 or later (recommended: 24 LTS).
+- npm.
+- MySQL 8, locally or remotely accessible.
+
+## Run locally
+
+### 1. Clone and create the database
+
+```bash
+git clone https://github.com/Jaoo-e26/Locadora.git
+cd Locadora
+```
+
+In MySQL:
+
+```sql
+CREATE DATABASE locadora;
+```
+
+### 2. Configure and start the backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Set your environment-specific values in `backend/.env` (do not commit this file):
+
+```env
+PORT=3333
+JWT_SECRET="replace-with-a-secret-key"
+DATABASE_URL="mysql://username:password@localhost:3306/locadora"
+```
+
+Generate the Prisma Client, apply migrations, and start the API:
+
+```bash
+npx prisma generate
+npx prisma migrate deploy
+npm run dev
+```
+
+The local API is available at `http://localhost:3333`.
+
+### 3. Configure and start the frontend
+
+In a second terminal, from the repository root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Vite runs at `http://localhost:5173`. By default, the frontend calls the API at `http://localhost:3333`. To use another URL, create `frontend/.env`:
+
+```env
+VITE_API_URL=http://localhost:3333
+```
+
+`VITE_API_URL` is exposed in the browser bundle; do not put secrets in it.
+
+## Tests and checks
+
+Frontend:
+
+```bash
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+Backend:
+
+```bash
+cd backend
+npm test
+npm run build
+```
+
+Backend tests cover vehicle validation/normalization and basic API responses that do not require a database. Database-backed tests require a configured MySQL instance.
+
+## API
+
+Except for the health check and authentication routes, endpoints require `Authorization: Bearer <token>`. Login returns the token.
+
+| Method | Endpoint | Description | Authentication |
+|---|---|---|---|
+| GET | `/saude` | Basic API health check | No |
+| POST | `/auth/registro` | Register an account | No |
+| POST | `/auth/login` | Log in and receive a JWT | No |
+| POST | `/veiculos` | Create a vehicle | Yes |
+| GET | `/veiculos` | List vehicles; optional `?status=DISPONIVEL` or `?status=ALUGADO` filter | Yes |
+| GET | `/veiculos/:id` | Get a vehicle | Yes |
+| PUT | `/veiculos/:id` | Update a vehicle | Yes |
+| DELETE | `/veiculos/:id` | Delete a vehicle with no rental history | Yes |
+| POST | `/locacoes` | Create a rental | Yes |
+| GET | `/locacoes` | List rentals for the authenticated user | Yes |
+| PATCH | `/locacoes/:id/devolucao` | Register a return and calculate the total | Yes |
+
+### Main business rules
+
+- Only vehicles with `DISPONIVEL` status can be rented.
+- Creating a rental changes the vehicle to `ALUGADO`; returning it makes the vehicle available again.
+- The expected return date must be in the future.
+- Total cost is the daily rate multiplied by rental days, rounded up with a minimum of one day.
+- Only the user who created a rental may return it; a rental cannot be returned twice.
+- Rented vehicles and vehicles with rental history cannot be deleted.
+- Plates must use the Brazilian legacy format `ABC-1234` or Mercosur format `ABC1D23`.
+
+## Project structure
+
+```text
+Locadora/
+├── backend/
+│   ├── prisma/
+│   └── src/
+│       ├── controllers/
+│       ├── lib/
+│       ├── middlewares/
+│       ├── routes/
+│       └── *.test.ts
+└── frontend/
+    └── src/
+        ├── components/
+        ├── pages/
+        └── services/
+```
 
 ## Author
 
-**João Emanuel**  
-[GitHub](https://github.com/Jaoo-e26)
+**João Emanuel** — [GitHub](https://github.com/Jaoo-e26)
