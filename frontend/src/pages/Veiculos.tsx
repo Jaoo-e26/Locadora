@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import api from '../services/api'
 import { mensagemDeErro } from '../services/erros'
+import { ANO_MAXIMO, ANO_MINIMO, validarVeiculo } from '../services/validacao'
 import type { Veiculo } from '../services/tipos'
 
 const STATUS_LABEL: Record<string, string> = {
   DISPONIVEL: 'Disponível',
   ALUGADO: 'Alugado'
 }
-
-const PLACA_REGEX = /^[A-Z]{3}-?[0-9][A-Z0-9][0-9]{2}$/
-const ANO_MINIMO = 1950
-const ANO_MAXIMO = new Date().getFullYear() + 1
 
 type FiltroStatus = 'TODOS' | 'DISPONIVEL' | 'ALUGADO'
 
@@ -107,22 +104,7 @@ function Veiculos() {
   }
 
   function validarFormulario(): string | null {
-    const placaNormalizada = placa.trim().toUpperCase()
-    if (!placaNormalizada) return 'Informe a placa do veículo'
-    if (!PLACA_REGEX.test(placaNormalizada)) return 'Placa inválida. Use ABC-1234 ou ABC1D23'
-    if (!marca.trim()) return 'Informe a marca do veículo'
-    if (marca.trim().length < 2) return 'A marca deve ter pelo menos 2 caracteres'
-    if (!modelo.trim()) return 'Informe o modelo do veículo'
-    if (modelo.trim().length < 2) return 'O modelo deve ter pelo menos 2 caracteres'
-    if (!ano) return 'Informe o ano do veículo'
-    const anoNumero = Number(ano)
-    if (!Number.isInteger(anoNumero) || anoNumero < ANO_MINIMO || anoNumero > ANO_MAXIMO) {
-      return `Ano inválido. Informe um ano entre ${ANO_MINIMO} e ${ANO_MAXIMO}`
-    }
-    if (!valorDiaria) return 'Informe o valor da diária'
-    const valorNumero = Number(valorDiaria)
-    if (!Number.isFinite(valorNumero) || valorNumero <= 0) return 'O valor da diária deve ser maior que zero'
-    return null
+    return validarVeiculo({ placa, marca, modelo, ano, valorDiaria })
   }
 
   async function salvar(evento: FormEvent) {

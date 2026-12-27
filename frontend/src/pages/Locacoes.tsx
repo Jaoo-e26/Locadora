@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import api from '../services/api'
 import { mensagemDeErro } from '../services/erros'
+import { validarLocacao } from '../services/validacao'
 import type { Locacao, Veiculo } from '../services/tipos'
 
 function formatarData(data: string, utc = false): string {
@@ -56,21 +57,11 @@ function Locacoes() {
     return true
   }), [locacoes, filtro])
 
-  function validarLocacao(): string | null {
-    if (!veiculoId || !Number.isInteger(Number(veiculoId)) || Number(veiculoId) <= 0) return 'Selecione um veículo disponível'
-    if (!dataPrevista) return 'Informe a data prevista de devolução'
-    const data = new Date(`${dataPrevista}T00:00:00`)
-    const hoje = new Date()
-    hoje.setHours(0, 0, 0, 0)
-    if (Number.isNaN(data.getTime()) || data <= hoje) return 'A devolução prevista precisa ser depois de hoje'
-    return null
-  }
-
   async function alugar(evento: FormEvent) {
     evento.preventDefault()
     setErro('')
     setSucesso('')
-    const erroValidacao = validarLocacao()
+    const erroValidacao = validarLocacao(veiculoId, dataPrevista)
     if (erroValidacao) {
       setErroForm(erroValidacao)
       return
