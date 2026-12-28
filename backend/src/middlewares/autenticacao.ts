@@ -10,14 +10,15 @@ export function autenticacao(
   res: Response,
   next: NextFunction
 ): void {
+  const cookieToken = req.cookies?.locadora_session as string | undefined
   const cabecalho = req.headers.authorization
+  const bearerToken = cabecalho?.startsWith('Bearer ') ? cabecalho.slice(7) : undefined
+  const token = cookieToken || bearerToken
 
-  if (!cabecalho || !cabecalho.startsWith('Bearer ')) {
+  if (!token) {
     res.status(401).json({ erro: 'Token não informado' })
     return
   }
-
-  const token = cabecalho.slice(7)
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET as string) as { id: number }
