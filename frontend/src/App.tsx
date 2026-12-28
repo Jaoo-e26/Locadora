@@ -6,21 +6,17 @@ import Veiculos from './pages/Veiculos'
 import Locacoes from './pages/Locacoes'
 import RotaPrivada from './components/RotaPrivada'
 import Menu from './components/Menu'
+import { AuthProvider } from './services/AuthContext'
 
 function RolarAoTopo() {
   const location = useLocation()
-
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [location.pathname])
-
+  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
   return null
 }
 
 function Layout({ children }: { children: ReactNode }) {
   const location = useLocation()
   const titulo = location.pathname === '/locacoes' ? 'Locações' : 'Veículos'
-
   return (
     <div className="app-layout">
       <a className="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
@@ -41,37 +37,23 @@ function Layout({ children }: { children: ReactNode }) {
   )
 }
 
-function App() {
+function AppRoutes() {
   return (
     <BrowserRouter>
       <RolarAoTopo />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Cadastro />} />
-        <Route
-          path="/veiculos"
-          element={
-            <RotaPrivada>
-              <Layout>
-                <Veiculos />
-              </Layout>
-            </RotaPrivada>
-          }
-        />
-        <Route
-          path="/locacoes"
-          element={
-            <RotaPrivada>
-              <Layout>
-                <Locacoes />
-              </Layout>
-            </RotaPrivada>
-          }
-        />
+        <Route path="/veiculos" element={<RotaPrivada><Layout><Veiculos /></Layout></RotaPrivada>} />
+        <Route path="/locacoes" element={<RotaPrivada><Layout><Locacoes /></Layout></RotaPrivada>} />
         <Route path="*" element={<Navigate to="/veiculos" replace />} />
       </Routes>
     </BrowserRouter>
   )
+}
+
+function App() {
+  return <AuthProvider><AppRoutes /></AuthProvider>
 }
 
 export default App

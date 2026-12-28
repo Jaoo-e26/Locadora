@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
-import { estaLogado } from '../services/sessao'
+import type { ReactNode } from 'react'
+import { useAuth } from '../services/AuthContext'
 
 function RotaPrivada({ children }: { children: ReactNode }) {
-  if (!estaLogado()) {
-    return <Navigate to="/login" replace />
-  }
+  const { usuario, carregando } = useAuth()
 
+  if (carregando) {
+    return <div className="loading-state" role="status" aria-live="polite"><span className="spinner" aria-hidden="true" /><span>Verificando sessão...</span></div>
+  }
+  if (!usuario) return <Navigate to="/login" replace />
   return <>{children}</>
 }
 

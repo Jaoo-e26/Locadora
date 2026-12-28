@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validarLocacao, validarVeiculo } from './validacao'
+import { ANO_MAXIMO, ANO_MINIMO, dataMinimaDevolucao, validarLocacao, validarVeiculo } from './validacao'
 
 const veiculoValido = {
   placa: 'ABC-1234',
@@ -39,8 +39,21 @@ describe('validarVeiculo', () => {
 
   it('valida ano e valor da diária', () => {
     expect(validarVeiculo({ ...veiculoValido, ano: '' })).toBe('Informe o ano do veículo')
-    expect(validarVeiculo({ ...veiculoValido, ano: '1900' })).toMatch(/Ano inválido/)
+    expect(validarVeiculo({ ...veiculoValido, ano: String(ANO_MINIMO - 1) })).toMatch(/Ano inválido/)
+    expect(validarVeiculo({ ...veiculoValido, ano: String(ANO_MAXIMO + 1) })).toMatch(/Ano inválido/)
     expect(validarVeiculo({ ...veiculoValido, valorDiaria: '0' })).toBe('O valor da diária deve ser maior que zero')
+    expect(validarVeiculo({ ...veiculoValido, valorDiaria: 'abc' })).toBe('O valor da diária deve ser maior que zero')
+  })
+})
+
+describe('dataMinimaDevolucao', () => {
+  it('returns the next local calendar day when called late in the evening', () => {
+    const agora = new Date(2026, 11, 28, 23, 30, 0)
+    expect(dataMinimaDevolucao(agora)).toBe('2026-12-29')
+  })
+
+  it('handles month and year boundaries using local calendar dates', () => {
+    expect(dataMinimaDevolucao(new Date(2026, 11, 31, 23, 59, 0))).toBe('2027-01-01')
   })
 })
 
