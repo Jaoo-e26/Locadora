@@ -15,7 +15,6 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [carregando, setCarregando] = useState(true)
-
   const atualizarUsuario = useCallback((proximo: Usuario | null) => setUsuario(proximo), [])
 
   useEffect(() => {
@@ -34,11 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const sair = useCallback(async () => {
-    try {
-      await api.post('/auth/logout')
-    } finally {
-      setUsuario(null)
-    }
+    try { await api.post('/auth/logout') } finally { setUsuario(null) }
   }, [])
 
   const valor = useMemo(() => ({ usuario, carregando, entrar, sair, atualizarUsuario }), [usuario, carregando, entrar, sair, atualizarUsuario])
