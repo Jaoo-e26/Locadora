@@ -6,10 +6,16 @@ import veiculoRoutes from './routes/veiculoRoutes.js'
 import locacaoRoutes from './routes/locacaoRoutes.js'
 
 const app = express()
-const frontendOrigin = process.env.FRONTEND_URL
+const frontendOrigins = (process.env.FRONTEND_URL || '').split(',').map((origin) => origin.trim()).filter(Boolean)
 
 app.use(cors({
-  origin: frontendOrigin ? [frontendOrigin] : true,
+  origin(origin, callback) {
+    if (!origin || frontendOrigins.length === 0 || frontendOrigins.includes(origin)) {
+      callback(null, true)
+      return
+    }
+    callback(new Error('Origem não autorizada pelo CORS'))
+  },
   credentials: true
 }))
 app.use(express.json())
