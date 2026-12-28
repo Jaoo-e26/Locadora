@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import api from '../services/api'
 import { mensagemDeErro } from '../services/erros'
 import { dataMinimaDevolucao, validarLocacao } from '../services/validacao'
 import type { Locacao, Veiculo } from '../services/tipos'
 
-function formatarData(data: string, utc = false): string {
-  return new Date(data).toLocaleDateString('pt-BR', utc ? { timeZone: 'UTC' } : undefined)
-}
+function formatarData(data: string, utc = false): string { return new Date(data).toLocaleDateString('pt-BR', utc ? { timeZone: 'UTC' } : undefined) }
 type FiltroLocacao = 'TODAS' | 'ABERTAS' | 'DEVOLVIDAS'
 
 function Locacoes() {
@@ -28,15 +26,15 @@ function Locacoes() {
   const cancelarModalRef = useRef<HTMLButtonElement | null>(null)
   const amanha = dataMinimaDevolucao()
 
-  const carregar = useCallback(async (mostrarSpinner = false) => {
+  async function carregar(mostrarSpinner = false) {
     if (mostrarSpinner) setCarregando(true)
     setErroCarga('')
     try {
-      const [respostaLocacoes, respostaVeiculos] = await Promise.all([api.get<Locacao[]>('/locacoes'), api.get<Veiculo[]>('/veiculos', { params: { status: 'DISPONIVEL' } })])
-      setLocacoes(respostaLocacoes.data); setDisponiveis(respostaVeiculos.data); return true
+      const [resLocacoes, resVeiculos] = await Promise.all([api.get<Locacao[]>('/locacoes'), api.get<Veiculo[]>('/veiculos', { params: { status: 'DISPONIVEL' } })])
+      setLocacoes(resLocacoes.data); setDisponiveis(resVeiculos.data); return true
     } catch (e) { setErroCarga(mensagemDeErro(e)); return false } finally { setCarregando(false) }
-  }, [])
-  useEffect(() => { void carregar(true) }, [carregar])
+  }
+  useEffect(() => { void carregar(true) }, [])
 
   useEffect(() => {
     if (!confirmarDevolucao) return
@@ -52,32 +50,24 @@ function Locacoes() {
       else if (!evento.shiftKey && document.activeElement === ultimo) { evento.preventDefault(); primeiro.focus() }
     }
     document.addEventListener('keydown', tecla)
-    return () => {
-      document.removeEventListener('keydown', tecla)
-      requestAnimationFrame(() => (anterior ?? acionadorModalRef.current)?.focus())
-    }
+    return () => { document.removeEventListener('keydown', tecla); requestAnimationFrame(() => (anterior ?? acionadorModalRef.current)?.focus()) }
   }, [confirmarDevolucao, devolvendoId])
 
-  const locacoesFiltradas = useMemo(() => locacoes.filter((locacao) => filtro === 'ABERTAS' ? !locacao.dataDevolucao : filtro === 'DEVOLVIDAS' ? Boolean(locacao.dataDevolucao) : true), [locacoes, filtro])
+  const locacoesFiltradas = locacoes.filter((locacao) => filtro === 'ABERTAS' ? !locacao.dataDevolucao : filtro === 'DEVOLVIDAS' ? Boolean(locacao.dataDevolucao) : true)
 
   async function alugar(evento: FormEvent) {
     evento.preventDefault(); setErro(''); setSucesso('')
     const erroValidacao = validarLocacao(veiculoId, dataPrevista)
     if (erroValidacao) { setErroForm(erroValidacao); return }
     setErroForm(''); setSalvando(true)
-    try {
-      await api.post('/locacoes', { veiculoId: Number(veiculoId), dataPrevistaDevolucao: dataPrevista })
-      setVeiculoId(''); setDataPrevista(''); setMostrarForm(false); setSucesso('Locação registrada com sucesso!'); await carregar()
-    } catch (e) { setErroForm(mensagemDeErro(e)) } finally { setSalvando(false) }
+    try { await api.post('/locacoes', { veiculoId: Number(veiculoId), dataPrevistaDevolucao: dataPrevista }); setVeiculoId(''); setDataPrevista(''); setMostrarForm(false); setSucesso('Locação registrada com sucesso!'); await carregar() }
+    catch (e) { setErroForm(mensagemDeErro(e)) } finally { setSalvando(false) }
   }
-
   async function devolver() {
     if (!confirmarDevolucao) return
     const locacao = confirmarDevolucao; setErro(''); setSucesso(''); setDevolvendoId(locacao.id)
-    try {
-      await api.patch(`/locacoes/${locacao.id}/devolucao`)
-      setConfirmarDevolucao(null); setSucesso(`Devolução de ${locacao.veiculo.marca} ${locacao.veiculo.modelo} registrada com sucesso!`); await carregar()
-    } catch (e) { setErro(mensagemDeErro(e)); setConfirmarDevolucao(null) } finally { setDevolvendoId(null) }
+    try { await api.patch(`/locacoes/${locacao.id}/devolucao`); setConfirmarDevolucao(null); setSucesso(`Devolução de ${locacao.veiculo.marca} ${locacao.veiculo.modelo} registrada com sucesso!`); await carregar() }
+    catch (e) { setErro(mensagemDeErro(e)); setConfirmarDevolucao(null) } finally { setDevolvendoId(null) }
   }
 
   return <div>
@@ -90,5 +80,4 @@ function Locacoes() {
     {confirmarDevolucao && <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-devolver-titulo" aria-describedby="modal-devolver-texto" onClick={(evento) => { if (evento.target === evento.currentTarget && devolvendoId === null) setConfirmarDevolucao(null) }}><div className="modal"><h2 id="modal-devolver-titulo" className="modal-title">Confirmar devolução</h2><p id="modal-devolver-texto" className="modal-text">Registrar a devolução de <strong>{confirmarDevolucao.veiculo.marca} {confirmarDevolucao.veiculo.modelo}</strong> ({confirmarDevolucao.veiculo.placa}) agora?</p><div className="modal-actions"><button ref={cancelarModalRef} type="button" className="btn btn-secondary" onClick={() => setConfirmarDevolucao(null)} disabled={devolvendoId !== null}>Manter locação</button><button type="button" className="btn btn-success" onClick={() => void devolver()} disabled={devolvendoId !== null} aria-busy={devolvendoId !== null}>{devolvendoId !== null && <span className="button-spinner" aria-hidden="true" />}{devolvendoId !== null ? 'Registrando...' : 'Confirmar devolução'}</button></div></div></div>}
   </div>
 }
-
 export default Locacoes
