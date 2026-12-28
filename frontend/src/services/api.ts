@@ -2,7 +2,6 @@ import axios from 'axios'
 import { CODIGO_API_NAO_CONFIGURADA } from './erros'
 
 const apiUrl = import.meta.env.VITE_API_URL
-
 export const apiConfigurada = Boolean(apiUrl) || import.meta.env.DEV
 
 const api = axios.create({
@@ -18,17 +17,5 @@ api.interceptors.request.use((config) => {
   }
   return config
 })
-
-api.interceptors.response.use(
-  (resposta) => resposta,
-  (erro) => {
-    const status = erro?.response?.status
-    const caminho = window.location.pathname
-    if (status === 401 && caminho !== '/login' && caminho !== '/cadastro') {
-      window.location.href = '/login'
-    }
-    return Promise.reject(erro)
-  }
-)
 
 export default api
