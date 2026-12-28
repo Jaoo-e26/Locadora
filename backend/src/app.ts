@@ -1,15 +1,21 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
+import cookieParser from 'cookie-parser'
 import authRoutes from './routes/authRoutes.js'
 import veiculoRoutes from './routes/veiculoRoutes.js'
 import locacaoRoutes from './routes/locacaoRoutes.js'
 
 const app = express()
+const frontendOrigin = process.env.FRONTEND_URL
 
-app.use(cors())
+app.use(cors({
+  origin: frontendOrigin || true,
+  credentials: true
+}))
 app.use(express.json())
+app.use(cookieParser())
 
-app.get('/saude', (req, res) => {
+app.get('/saude', (_req, res) => {
   res.json({ status: 'ok' })
 })
 
