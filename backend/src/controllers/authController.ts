@@ -76,22 +76,20 @@ export function logout(_req: Request, res: Response): void {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    path: '/' 
+    path: '/'
   })
   res.status(204).send()
 }
 
-export function sessao(req: Request & { usuarioId?: number }, res: Response): void {
-  void prisma.usuario.findUnique({
+export async function sessao(req: Request & { usuarioId?: number }, res: Response): Promise<void> {
+  const usuario = await prisma.usuario.findUnique({
     where: { id: req.usuarioId },
     select: { id: true, nome: true, email: true }
-  }).then((usuario) => {
-    if (!usuario) {
-      res.status(401).json({ erro: 'Sessão inválida' })
-      return
-    }
-    res.json({ usuario })
-  }).catch(() => {
-    res.status(500).json({ erro: 'Não foi possível validar a sessão' })
   })
+
+  if (!usuario) {
+    res.status(401).json({ erro: 'Sessão inválida' })
+    return
+  }
+  res.json({ usuario })
 }
