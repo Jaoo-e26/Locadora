@@ -9,16 +9,13 @@ const app = express()
 const frontendOrigin = process.env.FRONTEND_URL
 
 app.use(cors({
-  origin: frontendOrigin || true,
+  origin: frontendOrigin ? [frontendOrigin] : true,
   credentials: true
 }))
 app.use(express.json())
 app.use(cookieParser())
 
-app.get('/saude', (_req, res) => {
-  res.json({ status: 'ok' })
-})
-
+app.get('/saude', (_req, res) => res.json({ status: 'ok' }))
 app.use('/auth', authRoutes)
 app.use('/veiculos', veiculoRoutes)
 app.use('/locacoes', locacaoRoutes)
