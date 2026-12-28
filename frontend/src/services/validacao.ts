@@ -37,17 +37,27 @@ export function validarVeiculo(dados: DadosVeiculoFormulario): string | null {
   return null
 }
 
-export function validarLocacao(veiculoId: string, dataPrevista: string): string | null {
+/** Date for <input type="date" min> based on the user's local calendar. */
+export function dataMinimaDevolucao(agora: Date = new Date()): string {
+  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1)
+  const ano = amanha.getFullYear()
+  const mes = String(amanha.getMonth() + 1).padStart(2, '0')
+  const dia = String(amanha.getDate()).padStart(2, '0')
+  return `${ano}-${mes}-${dia}`
+}
+
+export function validarLocacao(veiculoId: string, dataPrevista: string, hoje: Date = new Date()): string | null {
   if (!veiculoId || !Number.isInteger(Number(veiculoId)) || Number(veiculoId) <= 0) {
     return 'Selecione um veículo disponível'
   }
   if (!dataPrevista) return 'Informe a data prevista de devolução'
 
-  const data = new Date(`${dataPrevista}T00:00:00`)
-  const hoje = new Date()
-  hoje.setHours(0, 0, 0, 0)
-
-  if (Number.isNaN(data.getTime()) || data <= hoje) {
+  // Compare ISO calendar dates without parsing through UTC; input type=date is local-date based.
+  const ano = hoje.getFullYear()
+  const mes = String(hoje.getMonth() + 1).padStart(2, '0')
+  const dia = String(hoje.getDate()).padStart(2, '0')
+  const hojeLocal = `${ano}-${mes}-${dia}`
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataPrevista) || dataPrevista <= hojeLocal) {
     return 'A devolução prevista precisa ser depois de hoje'
   }
 
