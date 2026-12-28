@@ -26,13 +26,13 @@ describe('HTTP API basics', () => {
     await expect(response.json()).resolves.toEqual({ status: 'ok' })
   })
 
-  it('requires a bearer token for vehicle routes', async () => {
+  it('requires a cookie or bearer token for vehicle routes', async () => {
     const response = await fetch(`${baseUrl}/veiculos`)
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({ erro: 'Token não informado' })
   })
 
-  it('requires a bearer token for rental routes', async () => {
+  it('requires a cookie or bearer token for rental routes', async () => {
     const response = await fetch(`${baseUrl}/locacoes`)
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({ erro: 'Token não informado' })
@@ -44,5 +44,18 @@ describe('HTTP API basics', () => {
     })
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({ erro: 'Token inválido ou expirado' })
+  })
+
+  it('accepts CORS preflight from the configured frontend origin with credentials', async () => {
+    const response = await fetch(`${baseUrl}/auth/login`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://localhost:5173',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type'
+      }
+    })
+    expect(response.headers.get('access-control-allow-credentials')).toBe('true')
+    expect(response.headers.get('access-control-allow-origin')).toBe('http://localhost:5173')
   })
 })
