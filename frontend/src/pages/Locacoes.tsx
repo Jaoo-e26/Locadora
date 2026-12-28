@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import api from '../services/api'
 import { mensagemDeErro } from '../services/erros'
-import { validarLocacao } from '../services/validacao'
+import { dataMinimaDevolucao, validarLocacao } from '../services/validacao'
 import type { Locacao, Veiculo } from '../services/tipos'
 
 function formatarData(data: string, utc = false): string {
@@ -26,7 +26,7 @@ function Locacoes() {
   const [filtro, setFiltro] = useState<FiltroLocacao>('TODAS')
   const [confirmarDevolucao, setConfirmarDevolucao] = useState<Locacao | null>(null)
 
-  const amanha = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const amanha = dataMinimaDevolucao()
 
   const carregar = useCallback(async (mostrarSpinner = false) => {
     if (mostrarSpinner) setCarregando(true)
